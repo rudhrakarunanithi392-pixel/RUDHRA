@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Security Monitoring Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #edf2f7;
+        }
+
+        header {
+            background: #172554;
+            color: white;sss
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            padding: 25px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px #ccc;
+            text-align: center;
+        }
+
+        .card h2 {
+            color: #334155;
+        }
+
+        .number {
+            font-size: 30px;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        .chart, .logs {
+            background: white;
+            padding: 20px;
+            margin-top: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px #ccc;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        @media(max-width: 700px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>SECURITY MONITORING SYSTEM</h1>
+    <p>Real-Time Security Dashboard</p>
+</header>
+
+<div class="container">
+
+    <div class="cards">
+
+        <div class="card">
+            <h2>System Status</h2>
+            <div class="number" id="status">Active</div>
+        </div>
+
+        <div class="card">
+            <h2>Login Attempts</h2>
+            <div class="number" id="attempts">0</div>
+        </div>
+
+        <div class="card">
+            <h2>Security Alerts</h2>
+            <div class="number" id="alerts">0</div>
+        </div>
+
+    </div>
+
+    <div class="chart">
+        <h2>Security Activity Graph</h2>
+        <canvas id="securityChart"></canvas>
+    </div>
+
+    <div class="logs">
+        <h2>Login Monitoring</h2>
+
+        <input type="text" id="username"
+               placeholder="Enter Username">
+
+        <button onclick="monitorLogin()">
+            Monitor Login
+        </button>
+
+        <h2>Activity Logs</h2>
+        <ul id="logs"></ul>
+    </div>
+
+</div>
+
+<script>
+const ctx = document.getElementById('securityChart');
+
+const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['Login Attempts', 'Security Alerts'],
+        datasets: [{
+            label: 'Security Activity',
+            data: [0, 0],
+            backgroundColor: ['#2563eb', '#ef4444']
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    precision: 0
+                }
+            }
+        }
+    }
+});
+
+async function updateDashboard() {
+    try {
+        const response = await fetch('/dashboard');
+
+        if (!response.ok) {
+            throw new Error('Server error');
+        }
+
+        const data = await response.json();
+
+        document.getElementById('status').innerText =
+            data.status;
+
+        document.getElementById('attempts').innerText =
+            data.attempts;
+
+        document.getElementById('alerts').innerText =
+            data.alerts;
+
+        chart.data.datasets[0].data = [
+            data.attempts,
+            data.alerts
+        ];
+
+        chart.update();
+
+        const logList = document.getElementById('logs');
+        logList.innerHTML = '';
+
+        data.logs.forEach(log => {
+            const li = document.createElement('li');
+            li.textContent = log;
+            logList.appendChild(li);
+        });
+
+    } catch (error) {
+        document.getElementById('status').innerText =
+            'Server Offline';
+    }
+}
+
+async function monitorLogin() {
+    const username =
+        document.getElementById('username').value.trim();
+
+    if (!username) {
+        alert('Please enter username');
+        return;
+    }
+
+    try {
+        const response = await fetch('/monitor', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({username: username})
+        });
+
+        const data = await response.json();
+
+        alert(data.message);
+
+        if (response.ok) {
+            document.getElementById('username').value = '';
+            updateDashboard();
+        }
+
+    } catch (error) {
+        alert('Unable to connect to server');
+    }
+}
+
+updateDashboard();
+setInterval(updateDashboard, 5000);
+</script>
+
+</body>
+</html>
